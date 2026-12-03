@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from src.adapter.pipeline import (
-    _METADATA_KEYS, _normalize_payload, apply_publish_permission_default,
+    METADATA_KEYS, normalize_payload, apply_publish_permission_default,
 )
 from src.gar_client.metadata_fields import PUBLISH_PERMISSIONS, ensure_domain_schema
 
@@ -19,7 +19,7 @@ class FakeClient:
 
 
 def test_key_passes_through_pipeline():
-    assert "publish_permission" in _METADATA_KEYS
+    assert "publish_permission" in METADATA_KEYS
 
 
 def test_schema_registers_optional_select_with_four_options():
@@ -43,14 +43,14 @@ def test_default_keeps_inherited_value():
 
 def test_invalid_value_dropped_then_not_set():
     mapping = {"publish_permission": {v: v for v in PUBLISH_PERMISSIONS}}
-    payload = _normalize_payload({"publish_permission": "yes-please"}, mapping)
+    payload = normalize_payload({"publish_permission": "yes-please"}, mapping)
     assert "publish_permission" not in payload
     assert apply_publish_permission_default(payload)["publish_permission"] == "not_set"
 
 
 def test_valid_value_normalized():
     mapping = {"publish_permission": {v: v for v in PUBLISH_PERMISSIONS}}
-    assert _normalize_payload({"publish_permission": "Granted"}, mapping)["publish_permission"] == "granted"
+    assert normalize_payload({"publish_permission": "Granted"}, mapping)["publish_permission"] == "granted"
 
 
 def test_reload_preserves_manual_override_and_missing_key_does_not_reset():

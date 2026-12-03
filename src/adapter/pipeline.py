@@ -25,7 +25,7 @@ _SKIP_LICENSE_STATUSES = {"deny", "pending_manual_review"}
 _SKIP_CONTENT_STATUSES = {"rejected_thin_content"}
 
 
-_METADATA_KEYS = (
+METADATA_KEYS = (
     "source_url", "source_domain", "title", "direction", "license",
     "attribution", "category", "doc_type", "target_audience", "author",
     "publish_date", "description", "keywords", "age",
@@ -71,7 +71,7 @@ def _normalize_key(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip()).casefold()
 
 
-def _build_select_mapping(client: GarClient, dataset_id: str) -> dict[str, dict[str, str]]:
+def build_select_mapping(client: GarClient, dataset_id: str) -> dict[str, dict[str, str]]:
     """Собрать маппинг label->value для всех активных select-полей датасета.
 
     Ключи маппинга нормализованы (casefold), чтобы русские label в разном
@@ -102,7 +102,7 @@ def _build_select_mapping(client: GarClient, dataset_id: str) -> dict[str, dict[
     return mapping
 
 
-def _normalize_payload(payload: dict, mapping: dict[str, dict[str, str]]) -> dict:
+def normalize_payload(payload: dict, mapping: dict[str, dict[str, str]]) -> dict:
     """Нормализовать значения select-полей под актуальные опции GAR.
 
     Если значение не найдено в маппинге — поле исключается из payload,
@@ -155,7 +155,7 @@ class IngestReport:
     failed: list[dict] = field(default_factory=list)
 
 
-def _load_state(state_path: Path) -> dict[str, str | None]:
+def load_state(state_path: Path) -> dict[str, str | None]:
     """doc_id -> gar_document_id (issue #8, ADR-0007: reload нужен id для PATCH).
 
     Legacy-формат (список doc_id без gar_document_id) читается как
@@ -169,7 +169,7 @@ def _load_state(state_path: Path) -> dict[str, str | None]:
     return dict(raw)
 
 
-def _save_state(state_path: Path, state: dict[str, str | None]) -> None:
+def save_state(state_path: Path, state: dict[str, str | None]) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(state, ensure_ascii=False, sort_keys=True), encoding="utf-8")
 
@@ -191,8 +191,8 @@ def run_adapter(
     комментарий в issue #5 / ADR-001 п.6).
     """
     report = IngestReport()
-    done = _load_state(state_path)
-    select_mapping = _build_select_mapping(client, dataset_id)
+    done = load_state(state_path)
+    select_mapping = build_select_mapping(client, dataset_id)
     for doc_id, json_path in _iter_source_docs(source_dir):
         if doc_id in done:
             report.skipped.append({"doc_id": doc_id, "reason": "already_ingested"})
@@ -211,8 +211,8 @@ def run_adapter(
         except UnsupportedFormatError as exc:
             report.failed.append({"doc_id": doc_id, "error": str(exc)})
             continue
-        payload = _normalize_payload(
-            {k: meta.get(k) for k in _METADATA_KEYS if meta.get(k) is not None},
+        payload = normalize_payload(
+            {k: meta.get(k) for k in METADATA_KEYS if meta.get(k) is not None},
             select_mapping,
         )
         if "publish_permission" in select_mapping:  # поле зарегистрировано в GAR
@@ -235,5 +235,5 @@ def run_adapter(
             continue
         done[doc_id] = result.get("document_id")
         report.ingested.append({"doc_id": doc_id, "document_id": result.get("document_id")})
-        _save_state(state_path, done)  # инкрементально: обрыв прогона не теряет уже загруженные doc_id
+        save_state(state_path, done)  # инкрементально: обрыв прогона не теряет уже загруженные doc_id
     return report
