@@ -1,3 +1,9 @@
+## 2026-12-03 -- P1b: reload.py → resolution/transaction/recovery (ADR-0001)
+- `src/adapter/reload.py` (325) разбит на фасад + `resolution.py` (86) / `transaction.py` (215) / `recovery.py` (28); тела функций перенесены дословно.
+- Приватные хелперы `pipeline.py` переименованы в публичные (`METADATA_KEYS`, `build_select_mapping`, `load_state`, `save_state`, `normalize_payload`); приватных импортов `pipeline.py↔reload.py` больше нет.
+- Guard: `tests/test_reload_split.py` (≤400, реэкспорт, без приватных импортов). Тесты: 36 passed.
+- ADR: docs/adr/0001-reload-modularization.md.
+
 ## 2026-09-20 -- issue #35: publish_permission в метаданных (ADR-0018)
 - `metadata_fields.py`: `PUBLISH_PERMISSIONS` (not_set/not_required/granted/denied), select-поле `publish_permission` (optional) в `ensure_domain_schema`. Для существующего датасета один раз запустить bootstrap схемы.
 - `pipeline.py`: ключ в `_METADATA_KEYS`/`_NORMALIZE_SELECT_KEYS` (наследуется из sidecar-json источника); `apply_publish_permission_default` -> `not_set` только в `run_adapter` и только если поле есть в GAR. Невалидное значение -> отбрасывается -> `not_set`.
