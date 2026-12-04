@@ -93,12 +93,6 @@ def build_select_mapping(client: GarClient, dataset_id: str) -> dict[str, dict[s
             if label:
                 field_mapping[_normalize_key(label)] = value
         mapping[key] = field_mapping
-        if key == "direction":
-            print(f"DEBUG direction field options count: {len(field.get('options', []))}", flush=True)
-            print(f"DEBUG direction field options: {[o.get('value') for o in field.get('options', [])]}", flush=True)
-    print(f"DEBUG select_mapping keys: {list(mapping.keys())}", flush=True)
-    for k, v in mapping.items():
-        print(f"DEBUG {k}: {list(v.keys())}", flush=True)
     return mapping
 
 
@@ -197,7 +191,6 @@ def run_adapter(
         if doc_id in done:
             report.skipped.append({"doc_id": doc_id, "reason": "already_ingested"})
             continue
-        print(f"DEBUG processing {doc_id}", flush=True)
         meta = json.loads(json_path.read_text(encoding="utf-8"))
         if meta.get("license") in _SKIP_LICENSE_STATUSES:
             report.skipped.append({"doc_id": doc_id, "reason": f"license={meta.get('license')}"})
@@ -218,12 +211,9 @@ def run_adapter(
         if "publish_permission" in select_mapping:  # поле зарегистрировано в GAR
             apply_publish_permission_default(payload)
         add_reading_time(payload, content_path)
-        if doc_id == "prosto-zhit-i-lyubit":
-            print(f"DEBUG payload for {doc_id}: {payload}", flush=True)
         if dry_run:
             report.ingested.append({"doc_id": doc_id, "dry_run": True, "metadata": payload})
             continue
-        print(f"DEBUG ingest {doc_id} payload: {payload}", flush=True)
         try:
             result = client.ingest_document(
                 dataset_id=dataset_id, file_path=content_path,

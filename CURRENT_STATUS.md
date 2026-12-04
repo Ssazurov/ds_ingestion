@@ -4,6 +4,13 @@
 - Guard: `tests/test_reload_split.py` (≤400, реэкспорт, без приватных импортов). Тесты: 36 passed.
 - ADR: docs/adr/0001-reload-modularization.md.
 
+## 2026-12-04 -- гигиена токен-экономии: README, DEBUG-принты, special-case (ADR-0002)
+- Добавлен `README.md`: дерево `src/adapter` (api/auth/cli/convert/pipeline + reload-фасад resolution/transaction/recovery) и `src/gar_client` (client/config/metadata_fields), потоки ingest и reload, env-конфиг, запуск/тесты.
+- Удалены DEBUG-`print`: `cli.py` (settings), `pipeline.py` (direction/select_mapping, processing, ingest payload).
+- Удалён special-case `if doc_id == "prosto-zhit-i-lyubit"` (мёртвый код); dry-run ветка сохранена.
+- Guard-тест `tests/test_no_debug_prints.py` (нет DEBUG-print и упоминаний special-case). ADR-0002, decisions.md.
+- Проверки: `.venv/bin/python -m pytest` — 41 passed; `py_compile`; `git diff --check`. Функциональность не менялась — rebuild не нужен.
+
 ## 2026-09-20 -- issue #35: publish_permission в метаданных (ADR-0018)
 - `metadata_fields.py`: `PUBLISH_PERMISSIONS` (not_set/not_required/granted/denied), select-поле `publish_permission` (optional) в `ensure_domain_schema`. Для существующего датасета один раз запустить bootstrap схемы.
 - `pipeline.py`: ключ в `_METADATA_KEYS`/`_NORMALIZE_SELECT_KEYS` (наследуется из sidecar-json источника); `apply_publish_permission_default` -> `not_set` только в `run_adapter` и только если поле есть в GAR. Невалидное значение -> отбрасывается -> `not_set`.
